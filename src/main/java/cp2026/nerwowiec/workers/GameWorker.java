@@ -1,7 +1,6 @@
 package cp2026.nerwowiec.workers;
 
 import java.time.Duration;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -29,7 +28,10 @@ public class GameWorker implements Runnable {
 
     @Override
     public void run() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'run'");
+        ArrayList<Thread> player_threads = new ArrayList<>(player_workers.size());
+        for (PlayerWorker worker : player_workers) {
+            player_threads.add(new Thread(worker));
+        }
+
     }
 }
