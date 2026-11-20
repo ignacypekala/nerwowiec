@@ -37,7 +37,7 @@ public class PlayerWorker implements Runnable {
         stackTops.get(index).set(drawingStack.next());
 
         try {
-            preparationBarrier.wait();
+            preparationBarrier.await();
         } catch (InterruptedException | BrokenBarrierException e) {
             return;
         }
