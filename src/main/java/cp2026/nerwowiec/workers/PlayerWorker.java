@@ -6,12 +6,13 @@ import java.util.List;
 import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.Callable;
 
 import cp2026.nerwowiec.GameRules;
 import cp2026.nerwowiec.Player;
 import cp2026.nerwowiec.Player.Move;
 
-public class PlayerWorker implements Runnable {
+public class PlayerWorker implements Callable<Boolean> {
     private Player player;
     private Iterator<Integer> drawingStack;
     private int index;
@@ -30,7 +31,7 @@ public class PlayerWorker implements Runnable {
     }
 
     @Override
-    public void run() {
+    public Boolean call() {
         for (int i = 0; i < GameRules.HAND_SIZE; ++i) {
             hand.add(drawingStack.next());
         }
@@ -39,7 +40,7 @@ public class PlayerWorker implements Runnable {
         try {
             preparationBarrier.await();
         } catch (InterruptedException | BrokenBarrierException e) {
-            return;
+            return false;
         }
 
         while (hand.size() > 0) {
@@ -67,6 +68,7 @@ public class PlayerWorker implements Runnable {
                 }
             }
         }
+        return true;
     }
 
     private void tryPlayCard(int cardIndex, int stackIndex) {
