@@ -7,7 +7,8 @@ import java.util.List;
 
 public final class Main {
     public static void main(String[] args) throws InterruptedException {
-        Engine engine = new SingleThreadedEngine();
+        // Engine engine = new SingleThreadedEngine();
+        Engine engine = new ParallelEngine();
         List<Player> players = Arrays.asList(new SimplePlayer(), new SimplePlayer());
         Iterator<Integer> stack1 = Arrays.asList(3, 5, 7, 9, 1, 2).iterator();
         Iterator<Integer> stack2 = Arrays.asList(2, 4, 6, 8, 13, 10).iterator();

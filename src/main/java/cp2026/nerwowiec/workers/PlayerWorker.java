@@ -77,7 +77,8 @@ public class PlayerWorker implements Callable<Boolean> {
 
 
     // Non-final attributes are reachable from within a lambda as oposed to local variables.
-    long time = -1;
+    private long time = -1;
+    private boolean success = false;
 
     private void tryPlayCard(int cardIndex, int stackIndex) {
         if (!cardExists(cardIndex) || !stackExists(stackIndex)) {
@@ -90,11 +91,14 @@ public class PlayerWorker implements Callable<Boolean> {
                 return stackTopCard;
             }
             time = Clock.nanoTime();
+            success = true;
             return attemptedCard;
         });
-        if (time > -1) {
+
+        if (success) {
             recorder.log(time, stackIndex, cardIndex);
             time = -1;
+            success = false;
         }
 
     }
