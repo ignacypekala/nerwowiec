@@ -10,24 +10,28 @@ import java.util.concurrent.Callable;
 
 import cp2026.nerwowiec.GameRules;
 import cp2026.nerwowiec.Player;
+import cp2026.nerwowiec.Recorder;
 import cp2026.nerwowiec.Player.Move;
+import cp2026.nerwowiec.Clock;
 
 public class PlayerWorker implements Callable<Boolean> {
     private Player player;
     private Iterator<Integer> drawingStack;
-    private int index;
     private ArrayList<Integer> hand;
     private CyclicBarrier preparationBarrier;
     private List<AtomicInteger> stackTops;
+    private Recorder recorder;
+    private int index;
 
-    public PlayerWorker(Player player, Iterator<Integer> drawing_stack, int index, CyclicBarrier preparationBarrier,
-            List<AtomicInteger> stack_tops) {
+    public PlayerWorker(Player player, Iterator<Integer> drawing_stack, CyclicBarrier preparationBarrier,
+            List<AtomicInteger> stack_tops, Recorder recorder, int index) {
         this.player = player;
         this.drawingStack = drawing_stack;
-        this.index = index;
         this.hand = new ArrayList<>(GameRules.HAND_SIZE);
         this.preparationBarrier = preparationBarrier;
         this.stackTops = stack_tops;
+        this.recorder = recorder;
+        this.index = index;
     }
 
     @Override
@@ -71,6 +75,10 @@ public class PlayerWorker implements Callable<Boolean> {
         return true;
     }
 
+
+    // Non-final attributes are reachable from within a lambda as oposed to local variables.
+    long time = -1;
+
     private void tryPlayCard(int cardIndex, int stackIndex) {
         if (!cardExists(cardIndex) || !stackExists(stackIndex)) {
             return;
@@ -81,9 +89,13 @@ public class PlayerWorker implements Callable<Boolean> {
             if (!GameRules.isInSequence(stackTopCard, attemptedCard)) {
                 return stackTopCard;
             }
-            // TODO: Record play
+            time = Clock.nanoTime();
             return attemptedCard;
         });
+        if (time > -1) {
+            recorder.log(time, stackIndex, cardIndex);
+            time = -1;
+        }
 
     }
 
