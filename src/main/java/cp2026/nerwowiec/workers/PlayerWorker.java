@@ -7,6 +7,7 @@ import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 
 import cp2026.nerwowiec.GameRules;
 import cp2026.nerwowiec.Player;
@@ -19,12 +20,20 @@ public class PlayerWorker implements Callable<Boolean> {
     private Iterator<Integer> drawingStack;
     private ArrayList<Integer> hand;
     private CyclicBarrier preparationBarrier;
+    private CountDownLatch completionLatch;
     private List<AtomicInteger> stackTops;
     private Recorder recorder;
     private int index;
 
-    public PlayerWorker(Player player, Iterator<Integer> drawing_stack, CyclicBarrier preparationBarrier,
-            List<AtomicInteger> stack_tops, Recorder recorder, int index) {
+    public PlayerWorker(
+            Player player,
+            Iterator<Integer> drawing_stack,
+            CyclicBarrier preparationBarrier,
+            CountDownLatch completionLatch,
+            List<AtomicInteger> stack_tops,
+            Recorder recorder,
+            int index) {
+
         this.player = player;
         this.drawingStack = drawing_stack;
         this.hand = new ArrayList<>(GameRules.HAND_SIZE);
@@ -32,6 +41,7 @@ public class PlayerWorker implements Callable<Boolean> {
         this.stackTops = stack_tops;
         this.recorder = recorder;
         this.index = index;
+        this.completionLatch = completionLatch;
     }
 
     @Override
@@ -72,11 +82,14 @@ public class PlayerWorker implements Callable<Boolean> {
                 }
             }
         }
+
+        completionLatch.countDown();
+
         return true;
     }
 
-
-    // Non-final attributes are reachable from within a lambda as oposed to local variables.
+    // Non-final attributes are reachable from within a lambda as oposed to local
+    // variables.
     private long time = -1;
     private boolean success = false;
 
