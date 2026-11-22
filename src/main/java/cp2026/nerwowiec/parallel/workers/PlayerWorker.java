@@ -45,7 +45,6 @@ public class PlayerWorker implements Callable<Boolean> {
     public Boolean call() throws InterruptedException, BrokenBarrierException {
         ensureHandDrawn();
         stackTops.get(index).set(drawingStack.next());
-
         preparationBarrier.await();
 
         while (hand.size() > 0) {
@@ -57,7 +56,6 @@ public class PlayerWorker implements Callable<Boolean> {
         }
 
         completionLatch.countDown();
-
         return true;
     }
     
@@ -88,8 +86,7 @@ public class PlayerWorker implements Callable<Boolean> {
             case Player.Move.PlayCard(int cardIndex, int stackIndex) -> {
                 tryPlayCard(cardIndex, stackIndex);
             }
-            case Player.Move.Wait() -> {
-            }
+            case Player.Move.Wait() -> {}
         }
     }
 
