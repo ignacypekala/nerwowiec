@@ -12,12 +12,17 @@ import cp2026.nerwowiec.parallel.workers.*;
 import cp2026.nerwowiec.parallel.*;
 
 public class ParallelEngine implements Engine {
-    // TODO: Check if the thread pool has to be closed
-    private ExecutorService threadPool = Executors.newCachedThreadPool();
+    private ExecutorService threadPool = Executors.newCachedThreadPool(runnable -> {
+        Thread thread = new Thread(runnable);
+        // Prevents the threads from holding jvm hostage after all the games finish.
+        thread.setDaemon(true);
+        return thread;
+    });
 
     @Override
     public List<RecordedMove> playGame(List<Player> players, List<Iterator<Integer>> stacks, Duration timeout)
             throws InterruptedException {
+        // ensureOpen();
 
         GameJournal gameJournal = new GameJournal();
         Future<Boolean> future = threadPool.submit(new GameWorker(players, stacks, timeout, threadPool, gameJournal));
@@ -29,4 +34,5 @@ public class ParallelEngine implements Engine {
 
         return gameJournal.getEntries();
     }
+
 }

@@ -53,10 +53,6 @@ public class PlayerWorker implements Callable<Boolean> {
         preparationBarrier.await();
 
         while (hand.size() > 0) {
-            if (Thread.interrupted()) {
-                return false;
-            }
-
             int[] stackTopsArr = new int[stackTops.size()];
             for (int i = 0; i < stackTops.size(); ++i) {
                 stackTopsArr[i] = stackTops.get(i).get();
@@ -68,6 +64,10 @@ public class PlayerWorker implements Callable<Boolean> {
 
             Player.Move move;
             move = player.chooseMove(handArr, stackTopsArr);
+            if (Thread.interrupted()) {
+                System.out.println("PlayerWorker quitting (interrupted)");
+                return false;
+            }
 
             switch (move) {
                 case Player.Move.PlayCard(int cardIndex, int stackIndex) -> {
@@ -80,6 +80,7 @@ public class PlayerWorker implements Callable<Boolean> {
 
         completionLatch.countDown();
 
+        System.out.println("PlayerWorker quitting (success)");
         return true;
     }
 

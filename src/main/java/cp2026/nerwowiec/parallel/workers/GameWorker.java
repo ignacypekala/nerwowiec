@@ -73,9 +73,11 @@ public class GameWorker implements Callable<Boolean> {
             for (Future<Boolean> future : futures) {
                 future.cancel(true);
             }
+            System.out.println("GameWorker quitting (timeout)");
             return false;
         }
 
+        System.out.println("GameWorker quitting (end)");
         return true;
     }
 }
