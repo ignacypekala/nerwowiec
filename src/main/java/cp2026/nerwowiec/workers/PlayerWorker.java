@@ -45,34 +45,32 @@ public class PlayerWorker implements Callable<Boolean> {
     }
 
     @Override
-    public Boolean call() {
+    public Boolean call() throws InterruptedException, BrokenBarrierException {
         for (int i = 0; i < GameRules.HAND_SIZE; ++i) {
+            System.out.println("Draw a card for hand");
             hand.add(drawingStack.next());
         }
+        System.out.println("Draw a card for the table");
         stackTops.get(index).set(drawingStack.next());
 
-        try {
-            preparationBarrier.await();
-        } catch (InterruptedException | BrokenBarrierException e) {
-            return false;
-        }
+        preparationBarrier.await();
 
         while (hand.size() > 0) {
+            if (Thread.interrupted()) {
+                return false;
+            }
+
             int[] stackTopsArr = new int[stackTops.size()];
             for (int i = 0; i < stackTops.size(); ++i) {
                 stackTopsArr[i] = stackTops.get(i).get();
             }
-            int[] handArr = new int[GameRules.HAND_SIZE];
-            for (int i = 0; i < GameRules.HAND_SIZE; ++i) {
+            int[] handArr = new int[hand.size()];
+            for (int i = 0; i < hand.size(); ++i) {
                 handArr[i] = hand.get(i);
             }
 
             Move move;
-            try {
-                move = player.chooseMove(handArr, stackTopsArr);
-            } catch (InterruptedException e) {
-                break;
-            }
+            move = player.chooseMove(handArr, stackTopsArr);
 
             switch (move) {
                 case Move.PlayCard(int cardIndex, int stackIndex) -> {
@@ -112,6 +110,10 @@ public class PlayerWorker implements Callable<Boolean> {
             recorder.log(time, stackIndex, cardIndex);
             time = -1;
             success = false;
+            hand.remove(cardIndex);
+            if (drawingStack.hasNext()) {
+                hand.add(cardIndex, drawingStack.next());
+            }
         }
 
     }
@@ -121,6 +123,6 @@ public class PlayerWorker implements Callable<Boolean> {
     }
 
     private boolean stackExists(int stackIndex) {
-        return stackIndex >= 0 && stackIndex < hand.size();
+        return stackIndex >= 0 && stackIndex < stackTops.size();
     }
 }

@@ -1,9 +1,11 @@
 package cp2026.nerwowiec;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
+import java.util.stream.Stream;
 
-public class Recorder {
+public class Recorder implements Iterable<RecordedMove> {
     private int player;
     private List<RecordedMove> logs;
 
@@ -15,4 +17,18 @@ public class Recorder {
     public void log(long time, int stack, int card) {
         logs.add(new RecordedMove(time, player, stack, card));
     }
+    
+    public long size() {
+        return logs.size();
+    }
+
+	@Override
+	public Iterator<RecordedMove> iterator() {
+        return logs.iterator();
+	}
+
+    public Stream<RecordedMove> stream() {
+        return logs.stream();
+    }
+
 }

@@ -6,74 +6,79 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CompletionService;
-import java.util.concurrent.ExecutorCompletionService;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import cp2026.nerwowiec.GameRules;
 import cp2026.nerwowiec.Player;
+import cp2026.nerwowiec.RecordedMove;
 import cp2026.nerwowiec.Recorder;
+import cp2026.nerwowiec.RecorderCollection;
 
 public class GameWorker implements Callable<Boolean> {
-    private List<AtomicInteger> stack_tops;
+    private List<AtomicInteger> stackTops;
     private Duration timeout;
-    private CyclicBarrier preparation_barrier;
+    private CyclicBarrier preparationBarrier;
+    private CountDownLatch completionLatch;
     private ExecutorService threadPool;
     private List<PlayerWorker> playerWorkers;
-    private CompletionService<Boolean> completionService;
 
-    public GameWorker(List<Player> players, List<Iterator<Integer>> drawing_stacks, Duration timeout,
-            ExecutorService threadPool) {
+    public GameWorker(
+            List<Player> players,
+            List<Iterator<Integer>> drawing_stacks,
+            Duration timeout,
+            ExecutorService threadPool,
+            RecorderCollection recorderCollection) {
 
-        stack_tops = new ArrayList<>(players.size());
+        stackTops = new ArrayList<>(players.size());
+        for (int i = 0; i < players.size(); ++i) {
+            stackTops.add(new AtomicInteger(-1));
+        }
         this.timeout = timeout;
-        preparation_barrier = new CyclicBarrier(players.size());
+        preparationBarrier = new CyclicBarrier(players.size() + 1);
+        completionLatch = new CountDownLatch(players.size() - 1);
         this.threadPool = threadPool;
-        completionService = new ExecutorCompletionService<Boolean>(threadPool); 
 
         playerWorkers = new ArrayList<>(players.size());
         for (int i = 0; i < players.size(); ++i) {
+            Recorder recorder = new Recorder(i);
+            recorderCollection.addRecorder(recorder);
             playerWorkers.add(
                     new PlayerWorker(
                             players.get(i),
                             drawing_stacks.get(i),
-                            preparation_barrier,
-                            stack_tops,
-                            new Recorder(i),
+                            preparationBarrier,
+                            completionLatch,
+                            stackTops,
+                            recorder,
                             i));
         }
     }
 
     @Override
-    public Boolean call() {
-        List<Future<Boolean>> futures = new ArrayList<>(playerWorkers.size());
+    public Boolean call() throws InterruptedException, BrokenBarrierException {
+        List<Future<Boolean>> futures = new ArrayList<>();
         for (PlayerWorker worker : playerWorkers) {
-             futures.add(completionService.submit(worker));
+            futures.add(threadPool.submit(worker));
         }
 
-        try {
-            preparation_barrier.await();
-        } catch (InterruptedException | BrokenBarrierException e) {
-            cancelFutures(futures);
+        System.out.println("Waiting for the threads to draw");
+        preparationBarrier.await();
+
+        System.out.println("Waiting for the game to complete");
+        boolean completed = completionLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
+        System.out.println("Game complete");
+        if (!completed) {
+            for (Future<Boolean> future : futures) {
+                future.cancel(true);
+            }
             return false;
         }
 
-        futures.add(completionService.submit(() -> {
-            long timeoutMS = TimeUnit.MILLISECONDS.convert(timeout);
-            Thread.sleep(timeoutMS);
-        }));
-
         return true;
-    }
-
-    private void cancelFutures(List<Future<Boolean>> futures) {
-        for (Future<Boolean> future : futures) {
-            future.cancel(true);
-        }
     }
 }
