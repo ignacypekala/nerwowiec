@@ -44,10 +44,8 @@ public class PlayerWorker implements Callable<Boolean> {
     @Override
     public Boolean call() throws InterruptedException, BrokenBarrierException {
         for (int i = 0; i < GameRules.HAND_SIZE; ++i) {
-            System.out.println("Draw a card for hand");
             hand.add(drawingStack.next());
         }
-        System.out.println("Draw a card for the table");
         stackTops.get(index).set(drawingStack.next());
 
         preparationBarrier.await();
@@ -65,7 +63,6 @@ public class PlayerWorker implements Callable<Boolean> {
             Player.Move move;
             move = player.chooseMove(handArr, stackTopsArr);
             if (Thread.interrupted()) {
-                System.out.println("PlayerWorker quitting (interrupted)");
                 return false;
             }
 
@@ -80,7 +77,6 @@ public class PlayerWorker implements Callable<Boolean> {
 
         completionLatch.countDown();
 
-        System.out.println("PlayerWorker quitting (success)");
         return true;
     }
 

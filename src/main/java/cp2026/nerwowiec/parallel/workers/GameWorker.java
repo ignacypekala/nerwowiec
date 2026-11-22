@@ -63,21 +63,16 @@ public class GameWorker implements Callable<Boolean> {
             futures.add(threadPool.submit(worker));
         }
 
-        System.out.println("Waiting for the threads to draw");
         preparationBarrier.await();
 
-        System.out.println("Waiting for the game to complete");
         boolean completed = completionLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
-        System.out.println("Game complete");
         if (!completed) {
             for (Future<Boolean> future : futures) {
                 future.cancel(true);
             }
-            System.out.println("GameWorker quitting (timeout)");
             return false;
         }
 
-        System.out.println("GameWorker quitting (end)");
         return true;
     }
 }
