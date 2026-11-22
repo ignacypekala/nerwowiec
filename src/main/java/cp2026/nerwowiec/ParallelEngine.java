@@ -19,14 +19,14 @@ public class ParallelEngine implements Engine {
     public List<RecordedMove> playGame(List<Player> players, List<Iterator<Integer>> stacks, Duration timeout)
             throws InterruptedException {
 
-        RecorderCollection recorderCollection = new RecorderCollection();
-        Future<Boolean> future = threadPool.submit(new GameWorker(players, stacks, timeout, threadPool, recorderCollection));
+        GameJournal gameJournal = new GameJournal();
+        Future<Boolean> future = threadPool.submit(new GameWorker(players, stacks, timeout, threadPool, gameJournal));
         try {
             future.get();
         } catch (InterruptedException | ExecutionException e) {
             threadPool.shutdownNow();
         }
 
-        return recorderCollection.getRecords();
+        return gameJournal.getEntries();
     }
 }

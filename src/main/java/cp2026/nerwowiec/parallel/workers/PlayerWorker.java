@@ -19,7 +19,7 @@ public class PlayerWorker implements Callable<Boolean> {
     private CyclicBarrier preparationBarrier;
     private CountDownLatch completionLatch;
     private List<AtomicInteger> stackTops;
-    private Recorder recorder;
+    private PlayerJournal journal;
     private int index;
 
     public PlayerWorker(
@@ -28,7 +28,7 @@ public class PlayerWorker implements Callable<Boolean> {
             CyclicBarrier preparationBarrier,
             CountDownLatch completionLatch,
             List<AtomicInteger> stack_tops,
-            Recorder recorder,
+            PlayerJournal recorder,
             int index) {
 
         this.player = player;
@@ -36,7 +36,7 @@ public class PlayerWorker implements Callable<Boolean> {
         this.hand = new ArrayList<>(GameRules.HAND_SIZE);
         this.preparationBarrier = preparationBarrier;
         this.stackTops = stack_tops;
-        this.recorder = recorder;
+        this.journal = recorder;
         this.index = index;
         this.completionLatch = completionLatch;
     }
@@ -104,7 +104,7 @@ public class PlayerWorker implements Callable<Boolean> {
         });
 
         if (success) {
-            recorder.log(time, stackIndex, cardIndex);
+            journal.log(time, stackIndex, cardIndex);
             time = -1;
             success = false;
             hand.remove(cardIndex);

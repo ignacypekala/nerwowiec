@@ -29,7 +29,7 @@ public class GameWorker implements Callable<Boolean> {
             List<Iterator<Integer>> drawing_stacks,
             Duration timeout,
             ExecutorService threadPool,
-            RecorderCollection recorderCollection) {
+            GameJournal journal) {
 
         stackTops = new ArrayList<>(players.size());
         for (int i = 0; i < players.size(); ++i) {
@@ -42,8 +42,8 @@ public class GameWorker implements Callable<Boolean> {
 
         playerWorkers = new ArrayList<>(players.size());
         for (int i = 0; i < players.size(); ++i) {
-            Recorder recorder = new Recorder(i);
-            recorderCollection.addRecorder(recorder);
+            PlayerJournal playerJournal = new PlayerJournal(i);
+            journal.addPlayerJournal(playerJournal);
             playerWorkers.add(
                     new PlayerWorker(
                             players.get(i),
@@ -51,7 +51,7 @@ public class GameWorker implements Callable<Boolean> {
                             preparationBarrier,
                             completionLatch,
                             stackTops,
-                            recorder,
+                            playerJournal,
                             i));
         }
     }
