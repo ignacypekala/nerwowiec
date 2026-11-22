@@ -1,4 +1,4 @@
-package cp2026.nerwowiec.workers;
+package cp2026.nerwowiec.parallel.workers;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -9,11 +9,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 
-import cp2026.nerwowiec.GameRules;
-import cp2026.nerwowiec.Player;
-import cp2026.nerwowiec.Recorder;
-import cp2026.nerwowiec.Player.Move;
-import cp2026.nerwowiec.Clock;
+import cp2026.nerwowiec.*;
+import cp2026.nerwowiec.parallel.*;
 
 public class PlayerWorker implements Callable<Boolean> {
     private Player player;
@@ -69,14 +66,14 @@ public class PlayerWorker implements Callable<Boolean> {
                 handArr[i] = hand.get(i);
             }
 
-            Move move;
+            Player.Move move;
             move = player.chooseMove(handArr, stackTopsArr);
 
             switch (move) {
-                case Move.PlayCard(int cardIndex, int stackIndex) -> {
+                case Player.Move.PlayCard(int cardIndex, int stackIndex) -> {
                     tryPlayCard(cardIndex, stackIndex);
                 }
-                case Move.Wait() -> {
+                case Player.Move.Wait() -> {
                 }
             }
         }

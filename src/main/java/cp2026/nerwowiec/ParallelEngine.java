@@ -1,16 +1,15 @@
 package cp2026.nerwowiec;
 
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-import cp2026.nerwowiec.workers.GameWorker;
+import cp2026.nerwowiec.parallel.workers.*;
+import cp2026.nerwowiec.parallel.*;
 
 public class ParallelEngine implements Engine {
     // TODO: Check if the thread pool has to be closed

@@ -1,9 +1,12 @@
-package cp2026.nerwowiec;
+package cp2026.nerwowiec.parallel;
 
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Stream;
+
+import cp2026.nerwowiec.*;
+
 
 public class Recorder implements Iterable<RecordedMove> {
     private int player;

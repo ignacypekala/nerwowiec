@@ -1,4 +1,4 @@
-package cp2026.nerwowiec.workers;
+package cp2026.nerwowiec.parallel.workers;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -13,11 +13,8 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import cp2026.nerwowiec.GameRules;
-import cp2026.nerwowiec.Player;
-import cp2026.nerwowiec.RecordedMove;
-import cp2026.nerwowiec.Recorder;
-import cp2026.nerwowiec.RecorderCollection;
+import cp2026.nerwowiec.*;
+import cp2026.nerwowiec.parallel.*;
 
 public class GameWorker implements Callable<Boolean> {
     private List<AtomicInteger> stackTops;
