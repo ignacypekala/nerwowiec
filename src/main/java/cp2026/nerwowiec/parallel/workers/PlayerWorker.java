@@ -10,17 +10,16 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 
 import cp2026.nerwowiec.*;
-import cp2026.nerwowiec.parallel.*;
 
-public class PlayerWorker implements Callable<Boolean> {
+public class PlayerWorker implements Callable<Void> {
     private Player player;
     private Iterator<Integer> drawingStack;
     private ArrayList<Integer> hand;
     private CyclicBarrier preparationBarrier;
     private CountDownLatch completionLatch;
     private List<AtomicInteger> stackTops;
-    private PlayerJournal journal;
     private int index;
+    private final List<RecordedMove> moves;
 
     public PlayerWorker(
             Player player,
@@ -28,7 +27,6 @@ public class PlayerWorker implements Callable<Boolean> {
             CyclicBarrier preparationBarrier,
             CountDownLatch completionLatch,
             List<AtomicInteger> stack_tops,
-            PlayerJournal recorder,
             int index) {
 
         this.player = player;
@@ -36,13 +34,17 @@ public class PlayerWorker implements Callable<Boolean> {
         this.hand = new ArrayList<>(GameRules.HAND_SIZE);
         this.preparationBarrier = preparationBarrier;
         this.stackTops = stack_tops;
-        this.journal = recorder;
         this.index = index;
         this.completionLatch = completionLatch;
+        this.moves = new ArrayList<>();
+    }
+
+    public List<RecordedMove> getMoves() {
+        return moves;
     }
 
     @Override
-    public Boolean call() throws InterruptedException, BrokenBarrierException {
+    public Void call() throws InterruptedException, BrokenBarrierException {
         ensureHandDrawn();
         stackTops.get(index).set(drawingStack.next());
         preparationBarrier.await();
@@ -50,13 +52,13 @@ public class PlayerWorker implements Callable<Boolean> {
         while (hand.size() > 0) {
             Player.Move move = player.chooseMove(getHandArr(), getStackTopsArr());
             if (Thread.interrupted()) {
-                return false;
+                return null;
             }
             handleMove(move);
         }
 
         completionLatch.countDown();
-        return true;
+        return null;
     }
     
     private void ensureHandDrawn() {
@@ -110,7 +112,7 @@ public class PlayerWorker implements Callable<Boolean> {
         });
 
         if (success) {
-            journal.log(time, stackIndex, cardIndex);
+            moves.add(new RecordedMove(time, index, stackIndex, attemptedCard));
             time = -1;
             success = false;
             hand.remove(cardIndex);
