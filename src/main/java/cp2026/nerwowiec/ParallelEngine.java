@@ -19,7 +19,8 @@ public class ParallelEngine implements Engine {
     @Override
     public List<RecordedMove> playGame(List<Player> players, List<Iterator<Integer>> stacks, Duration timeout)
             throws InterruptedException {
-        List<RecordedMove> transcript = new GameWorker(players, stacks, timeout, threadPool).call();
+        Game game = new Game(players, stacks, timeout, threadPool);
+        List<RecordedMove> transcript = game.run();
         return transcript == null ? new ArrayList<>() : transcript;
     }
 }

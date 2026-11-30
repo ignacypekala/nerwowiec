@@ -10,7 +10,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
-public class GameWorker implements Callable<List<RecordedMove>> {
+public class Game {
     private List<Pile> piles;
     private Duration timeout;
     private CountDownLatch preparationLatch;
@@ -19,7 +19,7 @@ public class GameWorker implements Callable<List<RecordedMove>> {
     private ExecutorService threadPool;
     private List<PlayerWorker> playerWorkers;
 
-    public GameWorker(
+    public Game(
             List<Player> players,
             List<Iterator<Integer>> drawingPiles,
             Duration timeout,
@@ -49,8 +49,7 @@ public class GameWorker implements Callable<List<RecordedMove>> {
         }
     }
 
-    @Override
-    public List<RecordedMove> call() throws InterruptedException {
+    public List<RecordedMove> run() throws InterruptedException {
         List<Future<List<RecordedMove>>> futures = new ArrayList<>();
         for (PlayerWorker worker : playerWorkers) {
             futures.add(threadPool.submit(worker));
