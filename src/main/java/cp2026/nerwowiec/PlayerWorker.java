@@ -77,12 +77,13 @@ import java.util.concurrent.CountDownLatch;
     }
 
     private Player.Move playerAskMove() throws InterruptedException {
+        Player.Move move = null;
         try {
-            return player.chooseMove(getHandArr(), getPileTopsArr());
+             move = player.chooseMove(getHandArr(), getPileTopsArr());
         } catch (final InterruptedException e) {
             throw e;
         } catch (final Throwable ignored) {}
-        return null;
+        return move == null ? Player.Move.WAIT : move;
     }
 
     private void handleMove(final Player.Move move) {
