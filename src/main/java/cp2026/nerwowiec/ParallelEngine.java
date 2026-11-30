@@ -10,7 +10,13 @@ import java.util.concurrent.Executors;
 import cp2026.nerwowiec.parallel.workers.*;
 
 public class ParallelEngine implements Engine {
-    private ExecutorService threadPool = Executors.newCachedThreadPool();
+    private ExecutorService threadPool = Executors.newCachedThreadPool(runnable -> {
+        Thread thread = new Thread(runnable);
+        // Allows JVM to quit without waiting the 60 seconds
+        // required for the thread pool to wind down.
+        thread.setDaemon(true);
+        return thread;
+    });
 
     @Override
     public List<RecordedMove> playGame(List<Player> players, List<Iterator<Integer>> stacks, Duration timeout)
