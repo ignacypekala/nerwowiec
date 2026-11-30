@@ -8,8 +8,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class ParallelEngine implements Engine {
-    private ExecutorService threadPool = Executors.newCachedThreadPool(runnable -> {
-        Thread thread = new Thread(runnable);
+    private final ExecutorService threadPool = Executors.newCachedThreadPool(runnable -> {
+        final Thread thread = new Thread(runnable);
         // Allows JVM to quit without waiting the 60 seconds
         // required for the thread pool to wind down.
         thread.setDaemon(true);
@@ -17,10 +17,10 @@ public class ParallelEngine implements Engine {
     });
 
     @Override
-    public List<RecordedMove> playGame(List<Player> players, List<Iterator<Integer>> stacks, Duration timeout)
+    public List<RecordedMove> playGame(final List<Player> players, final List<Iterator<Integer>> stacks, final Duration timeout)
             throws InterruptedException {
-        Game game = new Game(players, stacks, timeout, threadPool);
-        List<RecordedMove> transcript = game.run();
+        final Game game = new Game(players, stacks, timeout, threadPool);
+        final List<RecordedMove> transcript = game.run();
         return transcript == null ? new ArrayList<>() : transcript;
     }
 }

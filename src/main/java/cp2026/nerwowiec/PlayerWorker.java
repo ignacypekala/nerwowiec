@@ -9,25 +9,25 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 
 public class PlayerWorker implements Callable<List<RecordedMove>> {
-    private Player player;
-    private Iterator<Integer> drawingPile;
-    private ArrayList<Integer> hand;
-    private CountDownLatch preparationLatch;
-    private CountDownLatch completionLatch;
-    private CountDownLatch shutdownLatch;
-    private List<Pile> playingPiles;
-    private int index;
+    private final Player player;
+    private final Iterator<Integer> drawingPile;
+    private final ArrayList<Integer> hand;
+    private final CountDownLatch preparationLatch;
+    private final CountDownLatch completionLatch;
+    private final CountDownLatch shutdownLatch;
+    private final List<Pile> playingPiles;
+    private final int index;
     private final List<RecordedMove> moves;
     private long startNanos;
 
     public PlayerWorker(
-            Player player,
-            Iterator<Integer> drawingPile,
-            CountDownLatch preparationLatch,
-            CountDownLatch completionLatch,
-            CountDownLatch shutdownLatch,
-            List<Pile> playingPiles,
-            int index) {
+            final Player player,
+            final Iterator<Integer> drawingPile,
+            final CountDownLatch preparationLatch,
+            final CountDownLatch completionLatch,
+            final CountDownLatch shutdownLatch,
+            final List<Pile> playingPiles,
+            final int index) {
 
         this.player = player;
         this.drawingPile = drawingPile;
@@ -40,7 +40,7 @@ public class PlayerWorker implements Callable<List<RecordedMove>> {
         this.moves = new ArrayList<>();
     }
 
-    public void setStartNanos(long startNanos) {
+    public void setStartNanos(final long startNanos) {
         this.startNanos = startNanos;
     }
 
@@ -57,7 +57,7 @@ public class PlayerWorker implements Callable<List<RecordedMove>> {
             preparationLatch.await();
 
             while (hand.size() > 0) {
-                Player.Move move = playerAskMove();
+                final Player.Move move = playerAskMove();
                 if (Thread.interrupted()) {
                     throw new InterruptedException();
                 }
@@ -81,21 +81,21 @@ public class PlayerWorker implements Callable<List<RecordedMove>> {
         Player.Move move = null;
         try {
             move = player.chooseMove(getHandArr(), getPileTopsArr());
-        } catch (InterruptedException e) {
+        } catch (final InterruptedException e) {
             throw e;
-        } catch (Throwable ignored) {}
+        } catch (final Throwable ignored) {}
         return move != null ? move : Player.Move.WAIT;
     }
 
-    private void handleMove(Player.Move move) {
+    private void handleMove(final Player.Move move) {
         switch (move) {
-            case Player.Move.PlayCard(int cardIndex, int pileIndex) -> {
+            case Player.Move.PlayCard(final int cardIndex, final int pileIndex) -> {
                 if (!cardExists(cardIndex) || !pileExists(pileIndex)) {
                     return;
                 }
-                Pile pile = playingPiles.get(pileIndex);
-                int attemptedCard = hand.get(cardIndex);
-                long time = pile.tryPlayCard(attemptedCard);
+                final Pile pile = playingPiles.get(pileIndex);
+                final int attemptedCard = hand.get(cardIndex);
+                final long time = pile.tryPlayCard(attemptedCard);
                 if (time > -1) {
                     moves.add(new RecordedMove(time - startNanos, index, pileIndex, attemptedCard));
                     hand.remove(cardIndex);
@@ -108,7 +108,7 @@ public class PlayerWorker implements Callable<List<RecordedMove>> {
     }
 
     private int[] getHandArr() {
-        int[] handArr = new int[hand.size()];
+        final int[] handArr = new int[hand.size()];
         for (int i = 0; i < hand.size(); ++i) {
             handArr[i] = hand.get(i);
         }
@@ -116,18 +116,18 @@ public class PlayerWorker implements Callable<List<RecordedMove>> {
     }
 
     private int[] getPileTopsArr() {
-        int[] arr = new int[playingPiles.size()];
+        final int[] arr = new int[playingPiles.size()];
         for (int i = 0; i < playingPiles.size(); ++i) {
             arr[i] = playingPiles.get(i).getTop();
         }
         return arr;
     }
 
-    private boolean cardExists(int cardIndex) {
+    private boolean cardExists(final int cardIndex) {
         return cardIndex >= 0 && cardIndex < hand.size();
     }
 
-    private boolean pileExists(int pileIndex) {
+    private boolean pileExists(final int pileIndex) {
         return pileIndex >= 0 && pileIndex < playingPiles.size();
     }
 }

@@ -11,19 +11,19 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 public class Game {
-    private List<Pile> piles;
-    private Duration timeout;
-    private CountDownLatch preparationLatch;
-    private CountDownLatch completionLatch;
-    private CountDownLatch shutdownLatch;
-    private ExecutorService threadPool;
-    private List<PlayerWorker> playerWorkers;
+    private final List<Pile> piles;
+    private final Duration timeout;
+    private final CountDownLatch preparationLatch;
+    private final CountDownLatch completionLatch;
+    private final CountDownLatch shutdownLatch;
+    private final ExecutorService threadPool;
+    private final List<PlayerWorker> playerWorkers;
 
     public Game(
-            List<Player> players,
-            List<Iterator<Integer>> drawingPiles,
-            Duration timeout,
-            ExecutorService threadPool) {
+            final List<Player> players,
+            final List<Iterator<Integer>> drawingPiles,
+            final Duration timeout,
+            final ExecutorService threadPool) {
 
         piles = new ArrayList<>(players.size());
         for (int i = 0; i < players.size(); ++i) {
@@ -50,19 +50,19 @@ public class Game {
     }
 
     public List<RecordedMove> run() throws InterruptedException {
-        List<Future<List<RecordedMove>>> futures = new ArrayList<>();
+        final List<Future<List<RecordedMove>>> futures = new ArrayList<>();
 
         // Avoids the unfairness caused by the last thread
         // not having to wait on the preparationLatch.
         Collections.shuffle(playerWorkers);
 
-        for (PlayerWorker worker : playerWorkers) {
+        for (final PlayerWorker worker : playerWorkers) {
             futures.add(threadPool.submit(worker));
         }
-        List<RecordedMove> transcript = new ArrayList<>();
+        final List<RecordedMove> transcript = new ArrayList<>();
 
-        long startNanos = Clock.nanoTime();
-        for (PlayerWorker worker : playerWorkers) {
+        final long startNanos = Clock.nanoTime();
+        for (final PlayerWorker worker : playerWorkers) {
             worker.setStartNanos(startNanos);
         }
         try {
@@ -70,7 +70,7 @@ public class Game {
             preparationLatch.await();
             completionLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
         } finally {
-            for (Future<List<RecordedMove>> future : futures) {
+            for (final Future<List<RecordedMove>> future : futures) {
                 future.cancel(true);
             }
         }
