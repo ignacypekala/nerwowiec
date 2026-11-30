@@ -1,6 +1,6 @@
 package cp2026.nerwowiec;
 
-public class Pile {
+/*package-prviate*/ class Pile {
     private volatile int top;
 
     public Pile() {}

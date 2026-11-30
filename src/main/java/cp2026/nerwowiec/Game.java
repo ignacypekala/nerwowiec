@@ -10,7 +10,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
-public class Game {
+/*package-prviate*/ class Game {
     private final List<Pile> piles;
     private final Duration timeout;
     private final CountDownLatch preparationLatch;

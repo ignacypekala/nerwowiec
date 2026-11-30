@@ -8,7 +8,7 @@ import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 
-public class PlayerWorker implements Callable<List<RecordedMove>> {
+/*package-private*/ class PlayerWorker implements Callable<List<RecordedMove>> {
     private final Player player;
     private final Iterator<Integer> drawingPile;
     private final ArrayList<Integer> hand;
