@@ -9,16 +9,13 @@ import java.util.concurrent.Executors;
 import cp2026.nerwowiec.parallel.workers.*;
 
 public class ParallelEngine implements Engine {
-    private ExecutorService threadPool = Executors.newCachedThreadPool(runnable -> {
-        Thread thread = new Thread(runnable);
-        // Prevents the threads from holding jvm hostage after all the games finish.
-        thread.setDaemon(true);
-        return thread;
-    });
+    private ExecutorService threadPool = Executors.newCachedThreadPool();
 
     @Override
     public List<RecordedMove> playGame(List<Player> players, List<Iterator<Integer>> stacks, Duration timeout)
             throws InterruptedException {
-        return new GameWorker(players, stacks, timeout, threadPool).call();
+        List<RecordedMove> transcript = new GameWorker(players, stacks, timeout, threadPool).call();
+        threadPool.shutdownNow();
+        return transcript;
     }
 }
