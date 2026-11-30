@@ -20,8 +20,8 @@ import cp2026.nerwowiec.parallel.*;
 public class GameWorker implements Callable<List<RecordedMove>> {
     private List<Pile> piles;
     private Duration timeout;
-    private CyclicBarrier preparationBarrier;
-    private CountDownLatch completionLatch;
+    private CountDownLatch preparationLatch;
+    private CountDownLatch shutdownLatch;
     private ExecutorService threadPool;
     private List<PlayerWorker> playerWorkers;
 
@@ -36,8 +36,8 @@ public class GameWorker implements Callable<List<RecordedMove>> {
             piles.add(new Pile());
         }
         this.timeout = timeout;
-        preparationBarrier = new CyclicBarrier(players.size() + 1);
-        completionLatch = new CountDownLatch(players.size() - 1);
+        preparationLatch = new CountDownLatch(players.size() + 1);
+        shutdownLatch = new CountDownLatch(players.size());
         this.threadPool = threadPool;
 
         playerWorkers = new ArrayList<>(players.size());
@@ -46,15 +46,15 @@ public class GameWorker implements Callable<List<RecordedMove>> {
                     new PlayerWorker(
                             players.get(i),
                             drawingPiles.get(i),
-                            preparationBarrier,
-                            completionLatch,
+                            preparationLatch,
+                            shutdownLatch,
                             piles,
                             i));
         }
     }
 
     @Override
-    public List<RecordedMove> call() {
+    public List<RecordedMove> call() throws InterruptedException {
         List<Future<Void>> futures = new ArrayList<>();
         for (PlayerWorker worker : playerWorkers) {
             futures.add(threadPool.submit(worker));
@@ -62,13 +62,13 @@ public class GameWorker implements Callable<List<RecordedMove>> {
         List<RecordedMove> transcript = new ArrayList<>();
 
         try {
-            preparationBarrier.await();
-            completionLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
-        } catch (InterruptedException | BrokenBarrierException ignored) {
+            preparationLatch.await();
+            shutdownLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
         } finally {
             for (Future<Void> future : futures) {
                 future.cancel(true);
             }
+            shutdownLatch.await();
             for (int i = 0; i < playerWorkers.size(); i++) {
                 try {
                     futures.get(i).get();

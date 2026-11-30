@@ -16,8 +16,8 @@ public class PlayerWorker implements Callable<Void> {
     private Player player;
     private Iterator<Integer> drawingPile;
     private ArrayList<Integer> hand;
-    private CyclicBarrier preparationBarrier;
-    private CountDownLatch completionLatch;
+    private CountDownLatch preparationLatch;
+    private CountDownLatch shutdownLatch;
     private List<Pile> playingPiles;
     private int index;
     private final List<RecordedMove> moves;
@@ -25,18 +25,19 @@ public class PlayerWorker implements Callable<Void> {
     public PlayerWorker(
             Player player,
             Iterator<Integer> drawingPile,
-            CyclicBarrier preparationBarrier,
+            CountDownLatch preparationLatch,
             CountDownLatch completionLatch,
+            CountDownLatch shutdownLatch,
             List<Pile> playingPiles,
             int index) {
 
         this.player = player;
         this.drawingPile = drawingPile;
         this.hand = new ArrayList<>(GameRules.HAND_SIZE);
-        this.preparationBarrier = preparationBarrier;
+        this.preparationLatch = preparationLatch;
+        this.preparationLatch = shutdownLatch;
         this.playingPiles = playingPiles;
         this.index = index;
-        this.completionLatch = completionLatch;
         this.moves = new ArrayList<>();
     }
 
@@ -46,20 +47,24 @@ public class PlayerWorker implements Callable<Void> {
 
     @Override
     public Void call() throws InterruptedException, BrokenBarrierException {
+        try {
         ensureHandDrawn();
         playingPiles.get(index).initialize(drawingPile.next());
-        preparationBarrier.await();
+        preparationLatch.countDown();
+        preparationLatch.await();
 
         while (hand.size() > 0) {
             Player.Move move = player.chooseMove(getHandArr(), getPileTopsArr());
             if (Thread.interrupted()) {
-                return null;
+                throw new InterruptedException();
             }
             handleMove(move);
         }
 
         completionLatch.countDown();
-        return null;
+        } finally {
+            shutdownLatch.countDown();
+        }
     }
 
     private void ensureHandDrawn() {
