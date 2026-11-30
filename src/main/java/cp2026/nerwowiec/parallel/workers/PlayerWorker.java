@@ -21,6 +21,7 @@ public class PlayerWorker implements Callable<Void> {
     private List<Pile> playingPiles;
     private int index;
     private final List<RecordedMove> moves;
+    private long startNanos;
 
     public PlayerWorker(
             Player player,
@@ -40,6 +41,10 @@ public class PlayerWorker implements Callable<Void> {
         this.playingPiles = playingPiles;
         this.index = index;
         this.moves = new ArrayList<>();
+    }
+
+    public void setStartNanos(long startNanos) {
+        this.startNanos = startNanos;
     }
 
     public List<RecordedMove> getMoves() {
@@ -95,7 +100,7 @@ public class PlayerWorker implements Callable<Void> {
                 int attemptedCard = hand.get(cardIndex);
                 long time = pile.tryPlayCard(attemptedCard);
                 if (time > -1) {
-                    moves.add(new RecordedMove(time, index, pileIndex, attemptedCard));
+                    moves.add(new RecordedMove(time - startNanos, index, pileIndex, attemptedCard));
                     hand.remove(cardIndex);
                     ensureHandDrawn();
                 }

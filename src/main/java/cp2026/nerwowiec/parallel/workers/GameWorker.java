@@ -65,6 +65,10 @@ public class GameWorker implements Callable<List<RecordedMove>> {
         List<RecordedMove> transcript = new ArrayList<>();
 
         try {
+            long startNanos = Clock.nanoTime();
+            for (PlayerWorker worker : playerWorkers) {
+                worker.setStartNanos(startNanos);
+            }
             preparationLatch.countDown();
             preparationLatch.await();
             completionLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
