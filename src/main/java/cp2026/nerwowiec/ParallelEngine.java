@@ -1,6 +1,7 @@
 package cp2026.nerwowiec;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -14,8 +15,12 @@ public class ParallelEngine implements Engine {
     @Override
     public List<RecordedMove> playGame(List<Player> players, List<Iterator<Integer>> stacks, Duration timeout)
             throws InterruptedException {
-        List<RecordedMove> transcript = new GameWorker(players, stacks, timeout, threadPool).call();
-        threadPool.shutdownNow();
-        return transcript;
+        List<RecordedMove> transcript = null;;
+        try {
+            transcript = new GameWorker(players, stacks, timeout, threadPool).call();
+        } finally {
+            threadPool.shutdownNow();
+        }
+        return transcript == null ? new ArrayList<>() : transcript;
     }
 }

@@ -11,7 +11,7 @@ import java.util.concurrent.CountDownLatch;
 import cp2026.nerwowiec.*;
 import cp2026.nerwowiec.parallel.*;
 
-public class PlayerWorker implements Callable<Void> {
+public class PlayerWorker implements Callable<List<RecordedMove>> {
     private Player player;
     private Iterator<Integer> drawingPile;
     private ArrayList<Integer> hand;
@@ -52,7 +52,7 @@ public class PlayerWorker implements Callable<Void> {
     }
 
     @Override
-    public Void call() throws InterruptedException, BrokenBarrierException {
+    public List<RecordedMove> call() throws InterruptedException, BrokenBarrierException {
         try {
             ensureHandDrawn();
             playingPiles.get(index).initialize(drawingPile.next());
@@ -71,7 +71,7 @@ public class PlayerWorker implements Callable<Void> {
         } finally {
             shutdownLatch.countDown();
         }
-        return null;
+        return moves;
     }
 
     private void ensureHandDrawn() {

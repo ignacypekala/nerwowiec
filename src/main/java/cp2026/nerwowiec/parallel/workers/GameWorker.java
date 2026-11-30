@@ -4,12 +4,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -58,33 +54,28 @@ public class GameWorker implements Callable<List<RecordedMove>> {
 
     @Override
     public List<RecordedMove> call() throws InterruptedException {
-        List<Future<Void>> futures = new ArrayList<>();
+        List<Future<List<RecordedMove>>> futures = new ArrayList<>();
         for (PlayerWorker worker : playerWorkers) {
             futures.add(threadPool.submit(worker));
         }
         List<RecordedMove> transcript = new ArrayList<>();
 
-        try {
-            long startNanos = Clock.nanoTime();
-            for (PlayerWorker worker : playerWorkers) {
-                worker.setStartNanos(startNanos);
-            }
-            preparationLatch.countDown();
-            preparationLatch.await();
-            completionLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
-        } finally {
-            for (Future<Void> future : futures) {
-                future.cancel(true);
-            }
-            shutdownLatch.await();
-            for (int i = 0; i < playerWorkers.size(); i++) {
-                try {
-                    futures.get(i).get();
-                } catch (CancellationException | ExecutionException | InterruptedException ignored) {
-                }
-                transcript.addAll(playerWorkers.get(i).getMoves());
-            }
+        long startNanos = Clock.nanoTime();
+        for (PlayerWorker worker : playerWorkers) {
+            worker.setStartNanos(startNanos);
+        }
+        preparationLatch.countDown();
+        preparationLatch.await();
 
+        completionLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
+
+        for (Future<List<RecordedMove>> future : futures) {
+            future.cancel(true);
+        }
+        shutdownLatch.await();
+
+        for (int i = 0; i < playerWorkers.size(); i++) {
+            transcript.addAll(playerWorkers.get(i).getMoves());
         }
         return transcript;
     }
