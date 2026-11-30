@@ -51,6 +51,11 @@ public class Game {
 
     public List<RecordedMove> run() throws InterruptedException {
         List<Future<List<RecordedMove>>> futures = new ArrayList<>();
+
+        // Avoids the unfairness caused by the last thread
+        // not having to wait on the preparationLatch.
+        Collections.shuffle(playerWorkers);
+
         for (PlayerWorker worker : playerWorkers) {
             futures.add(threadPool.submit(worker));
         }
