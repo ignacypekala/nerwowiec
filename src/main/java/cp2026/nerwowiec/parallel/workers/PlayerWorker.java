@@ -86,7 +86,7 @@ public class PlayerWorker implements Callable<List<RecordedMove>> {
             move = player.chooseMove(getHandArr(), getPileTopsArr());
         } catch (InterruptedException e) {
             throw e;
-        } catch (Exception ignored) {}
+        } catch (Throwable ignored) {}
         return move != null ? move : Player.Move.WAIT;
     }
 
