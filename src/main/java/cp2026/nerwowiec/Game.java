@@ -50,7 +50,7 @@ import java.util.concurrent.TimeUnit;
     }
 
     public List<RecordedMove> run() throws InterruptedException {
-        final List<Future<List<RecordedMove>>> futures = new ArrayList<>();
+        final List<Future<Void>> futures = new ArrayList<>();
 
         // Avoids the unfairness caused by the last thread
         // not having to wait on the preparationLatch.
@@ -70,7 +70,7 @@ import java.util.concurrent.TimeUnit;
             preparationLatch.await();
             completionLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
         } finally {
-            for (final Future<List<RecordedMove>> future : futures) {
+            for (final Future<Void> future : futures) {
                 future.cancel(true);
             }
         }

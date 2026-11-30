@@ -3,12 +3,11 @@ package cp2026.nerwowiec;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import java.util.concurrent.BrokenBarrierException;
 
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 
-/*package-private*/ class PlayerWorker implements Callable<List<RecordedMove>> {
+/*package-private*/ class PlayerWorker implements Callable<Void> {
     private final Player player;
     private final Iterator<Integer> drawingPile;
     private final ArrayList<Integer> hand;
@@ -49,7 +48,7 @@ import java.util.concurrent.CountDownLatch;
     }
 
     @Override
-    public List<RecordedMove> call() throws InterruptedException, BrokenBarrierException {
+    public Void call() throws InterruptedException {
         try {
             ensureHandDrawn();
             playingPiles.get(index).initialize(drawingPile.next());
@@ -68,7 +67,7 @@ import java.util.concurrent.CountDownLatch;
         } finally {
             shutdownLatch.countDown();
         }
-        return moves;
+        return null;
     }
 
     private void ensureHandDrawn() {

@@ -20,7 +20,6 @@ public class ParallelEngine implements Engine {
     public List<RecordedMove> playGame(final List<Player> players, final List<Iterator<Integer>> stacks, final Duration timeout)
             throws InterruptedException {
         final Game game = new Game(players, stacks, timeout, threadPool);
-        final List<RecordedMove> transcript = game.run();
-        return transcript == null ? new ArrayList<>() : transcript;
+        return game.run();
     }
 }
