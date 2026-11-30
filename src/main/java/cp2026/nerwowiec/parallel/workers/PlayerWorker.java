@@ -16,6 +16,7 @@ public class PlayerWorker implements Callable<Void> {
     private Iterator<Integer> drawingPile;
     private ArrayList<Integer> hand;
     private CountDownLatch preparationLatch;
+    private CountDownLatch completionLatch;
     private CountDownLatch shutdownLatch;
     private List<Pile> playingPiles;
     private int index;
@@ -25,6 +26,7 @@ public class PlayerWorker implements Callable<Void> {
             Player player,
             Iterator<Integer> drawingPile,
             CountDownLatch preparationLatch,
+            CountDownLatch completionLatch,
             CountDownLatch shutdownLatch,
             List<Pile> playingPiles,
             int index) {
@@ -33,6 +35,7 @@ public class PlayerWorker implements Callable<Void> {
         this.drawingPile = drawingPile;
         this.hand = new ArrayList<>(GameRules.HAND_SIZE);
         this.preparationLatch = preparationLatch;
+        this.completionLatch = completionLatch;
         this.shutdownLatch = shutdownLatch;
         this.playingPiles = playingPiles;
         this.index = index;
@@ -59,6 +62,7 @@ public class PlayerWorker implements Callable<Void> {
                 handleMove(move);
             }
 
+            completionLatch.countDown();
         } finally {
             shutdownLatch.countDown();
         }

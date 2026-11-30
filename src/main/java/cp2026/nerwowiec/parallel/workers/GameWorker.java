@@ -21,6 +21,7 @@ public class GameWorker implements Callable<List<RecordedMove>> {
     private List<Pile> piles;
     private Duration timeout;
     private CountDownLatch preparationLatch;
+    private CountDownLatch completionLatch;
     private CountDownLatch shutdownLatch;
     private ExecutorService threadPool;
     private List<PlayerWorker> playerWorkers;
@@ -37,7 +38,8 @@ public class GameWorker implements Callable<List<RecordedMove>> {
         }
         this.timeout = timeout;
         preparationLatch = new CountDownLatch(players.size() + 1);
-        shutdownLatch = new CountDownLatch(players.size() - 1);
+        completionLatch = new CountDownLatch(players.size() - 1);
+        shutdownLatch = new CountDownLatch(players.size());
         this.threadPool = threadPool;
 
         playerWorkers = new ArrayList<>(players.size());
@@ -47,6 +49,7 @@ public class GameWorker implements Callable<List<RecordedMove>> {
                             players.get(i),
                             drawingPiles.get(i),
                             preparationLatch,
+                            completionLatch,
                             shutdownLatch,
                             piles,
                             i));
@@ -64,7 +67,7 @@ public class GameWorker implements Callable<List<RecordedMove>> {
         try {
             preparationLatch.countDown();
             preparationLatch.await();
-            shutdownLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
+            completionLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
         } finally {
             for (Future<Void> future : futures) {
                 future.cancel(true);
