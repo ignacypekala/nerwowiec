@@ -64,13 +64,14 @@ public class GameWorker implements Callable<List<RecordedMove>> {
         for (PlayerWorker worker : playerWorkers) {
             worker.setStartNanos(startNanos);
         }
-        preparationLatch.countDown();
-        preparationLatch.await();
-
-        completionLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
-
-        for (Future<List<RecordedMove>> future : futures) {
-            future.cancel(true);
+        try {
+            preparationLatch.countDown();
+            preparationLatch.await();
+            completionLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
+        } finally {
+            for (Future<List<RecordedMove>> future : futures) {
+                future.cancel(true);
+            }
         }
         shutdownLatch.await();
 
