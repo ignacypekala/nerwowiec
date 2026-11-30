@@ -10,7 +10,7 @@ import java.util.concurrent.CountDownLatch;
 /*package-private*/ class PlayerWorker implements Callable<Void> {
     private final Player player;
     private final Iterator<Integer> drawingPile;
-    private final ArrayList<Integer> hand;
+    private final List<Integer> hand;
     private final CountDownLatch preparationLatch;
     private final CountDownLatch completionLatch;
     private final CountDownLatch shutdownLatch;
@@ -55,7 +55,7 @@ import java.util.concurrent.CountDownLatch;
             preparationLatch.countDown();
             preparationLatch.await();
 
-            while (hand.size() > 0) {
+            while (!hand.isEmpty()) {
                 final Player.Move move = playerAskMove();
                 if (Thread.interrupted()) {
                     throw new InterruptedException();
@@ -77,13 +77,12 @@ import java.util.concurrent.CountDownLatch;
     }
 
     private Player.Move playerAskMove() throws InterruptedException {
-        Player.Move move = null;
         try {
-            move = player.chooseMove(getHandArr(), getPileTopsArr());
+            return player.chooseMove(getHandArr(), getPileTopsArr());
         } catch (final InterruptedException e) {
             throw e;
         } catch (final Throwable ignored) {}
-        return move != null ? move : Player.Move.WAIT;
+        return null;
     }
 
     private void handleMove(final Player.Move move) {
