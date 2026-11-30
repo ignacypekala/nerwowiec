@@ -52,7 +52,7 @@ public class PlayerWorker implements Callable<Void> {
             preparationLatch.await();
 
             while (hand.size() > 0) {
-                Player.Move move = player.chooseMove(getHandArr(), getPileTopsArr());
+                Player.Move move = playerAskMove();
                 if (Thread.interrupted()) {
                     throw new InterruptedException();
                 }
@@ -71,20 +71,14 @@ public class PlayerWorker implements Callable<Void> {
         }
     }
 
-    private int[] getHandArr() {
-        int[] handArr = new int[hand.size()];
-        for (int i = 0; i < hand.size(); ++i) {
-            handArr[i] = hand.get(i);
-        }
-        return handArr;
-    }
-
-    private int[] getPileTopsArr() {
-        int[] arr = new int[playingPiles.size()];
-        for (int i = 0; i < playingPiles.size(); ++i) {
-            arr[i] = playingPiles.get(i).getTop();
-        }
-        return arr;
+    private Player.Move playerAskMove() throws InterruptedException {
+        Player.Move move = null;
+        try {
+            move = player.chooseMove(getHandArr(), getPileTopsArr());
+        } catch (InterruptedException e) {
+            throw e;
+        } catch (Exception ignored) {}
+        return move != null ? move : Player.Move.WAIT;
     }
 
     private void handleMove(Player.Move move) {
@@ -105,6 +99,22 @@ public class PlayerWorker implements Callable<Void> {
             case Player.Move.Wait() -> {
             }
         }
+    }
+
+    private int[] getHandArr() {
+        int[] handArr = new int[hand.size()];
+        for (int i = 0; i < hand.size(); ++i) {
+            handArr[i] = hand.get(i);
+        }
+        return handArr;
+    }
+
+    private int[] getPileTopsArr() {
+        int[] arr = new int[playingPiles.size()];
+        for (int i = 0; i < playingPiles.size(); ++i) {
+            arr[i] = playingPiles.get(i).getTop();
+        }
+        return arr;
     }
 
     private boolean cardExists(int cardIndex) {
