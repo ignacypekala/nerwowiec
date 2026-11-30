@@ -54,26 +54,30 @@ public class GameWorker implements Callable<List<RecordedMove>> {
     }
 
     @Override
-    public List<RecordedMove> call() throws InterruptedException, BrokenBarrierException {
+    public List<RecordedMove> call() {
         List<Future<Void>> futures = new ArrayList<>();
         for (PlayerWorker worker : playerWorkers) {
             futures.add(threadPool.submit(worker));
         }
+        List<RecordedMove> transcript = new ArrayList<>();
 
-        preparationBarrier.await();
-        completionLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
-        for (Future<Void> future : futures) {
-            future.cancel(true);
-        }
-
-        List<RecordedMove> allMoves = new ArrayList<>();
-        for (int i = 0; i < playerWorkers.size(); i++) {
-            try {
-                futures.get(i).get();
-            } catch (CancellationException | ExecutionException | InterruptedException ignored) {
+        try {
+            preparationBarrier.await();
+            completionLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
+        } catch (InterruptedException | BrokenBarrierException ignored) {
+        } finally {
+            for (Future<Void> future : futures) {
+                future.cancel(true);
             }
-            allMoves.addAll(playerWorkers.get(i).getMoves());
+            for (int i = 0; i < playerWorkers.size(); i++) {
+                try {
+                    futures.get(i).get();
+                } catch (CancellationException | ExecutionException | InterruptedException ignored) {
+                }
+                transcript.addAll(playerWorkers.get(i).getMoves());
+            }
+
         }
-        return allMoves;
+        return transcript;
     }
 }
