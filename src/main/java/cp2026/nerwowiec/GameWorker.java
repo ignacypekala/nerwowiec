@@ -1,4 +1,4 @@
-package cp2026.nerwowiec.parallel.workers;
+package cp2026.nerwowiec;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -9,9 +9,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-
-import cp2026.nerwowiec.*;
-import cp2026.nerwowiec.parallel.*;
 
 public class GameWorker implements Callable<List<RecordedMove>> {
     private List<Pile> piles;

@@ -1,4 +1,4 @@
-package cp2026.nerwowiec.parallel.workers;
+package cp2026.nerwowiec;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -7,9 +7,6 @@ import java.util.concurrent.BrokenBarrierException;
 
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
-
-import cp2026.nerwowiec.*;
-import cp2026.nerwowiec.parallel.*;
 
 public class PlayerWorker implements Callable<List<RecordedMove>> {
     private Player player;

@@ -1,6 +1,4 @@
-package cp2026.nerwowiec.parallel;
-
-import cp2026.nerwowiec.*;
+package cp2026.nerwowiec;
 
 public class Pile {
     volatile int top;
