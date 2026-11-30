@@ -37,7 +37,7 @@ public class GameWorker implements Callable<List<RecordedMove>> {
         }
         this.timeout = timeout;
         preparationLatch = new CountDownLatch(players.size() + 1);
-        shutdownLatch = new CountDownLatch(players.size());
+        shutdownLatch = new CountDownLatch(players.size() - 1);
         this.threadPool = threadPool;
 
         playerWorkers = new ArrayList<>(players.size());
@@ -62,6 +62,7 @@ public class GameWorker implements Callable<List<RecordedMove>> {
         List<RecordedMove> transcript = new ArrayList<>();
 
         try {
+            preparationLatch.countDown();
             preparationLatch.await();
             shutdownLatch.await(TimeUnit.NANOSECONDS.convert(timeout), TimeUnit.NANOSECONDS);
         } finally {
