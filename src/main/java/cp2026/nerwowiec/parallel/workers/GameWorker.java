@@ -2,7 +2,6 @@ package cp2026.nerwowiec.parallel.workers;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.BrokenBarrierException;
@@ -14,12 +13,12 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import cp2026.nerwowiec.*;
+import cp2026.nerwowiec.parallel.*;
 
 public class GameWorker implements Callable<List<RecordedMove>> {
-    private List<AtomicInteger> stackTops;
+    private List<Pile> piles;
     private Duration timeout;
     private CyclicBarrier preparationBarrier;
     private CountDownLatch completionLatch;
@@ -28,13 +27,13 @@ public class GameWorker implements Callable<List<RecordedMove>> {
 
     public GameWorker(
             List<Player> players,
-            List<Iterator<Integer>> drawing_stacks,
+            List<Iterator<Integer>> drawingPiles,
             Duration timeout,
             ExecutorService threadPool) {
 
-        stackTops = new ArrayList<>(players.size());
+        piles = new ArrayList<>(players.size());
         for (int i = 0; i < players.size(); ++i) {
-            stackTops.add(new AtomicInteger(-1));
+            piles.add(new Pile());
         }
         this.timeout = timeout;
         preparationBarrier = new CyclicBarrier(players.size() + 1);
@@ -46,10 +45,10 @@ public class GameWorker implements Callable<List<RecordedMove>> {
             playerWorkers.add(
                     new PlayerWorker(
                             players.get(i),
-                            drawing_stacks.get(i),
+                            drawingPiles.get(i),
                             preparationBarrier,
                             completionLatch,
-                            stackTops,
+                            piles,
                             i));
         }
     }

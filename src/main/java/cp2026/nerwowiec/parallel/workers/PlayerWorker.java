@@ -5,35 +5,36 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.BrokenBarrierException;
 import java.util.concurrent.CyclicBarrier;
-import java.util.concurrent.atomic.AtomicInteger;
+
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 
 import cp2026.nerwowiec.*;
+import cp2026.nerwowiec.parallel.*;
 
 public class PlayerWorker implements Callable<Void> {
     private Player player;
-    private Iterator<Integer> drawingStack;
+    private Iterator<Integer> drawingPile;
     private ArrayList<Integer> hand;
     private CyclicBarrier preparationBarrier;
     private CountDownLatch completionLatch;
-    private List<AtomicInteger> stackTops;
+    private List<Pile> playingPiles;
     private int index;
     private final List<RecordedMove> moves;
 
     public PlayerWorker(
             Player player,
-            Iterator<Integer> drawing_stack,
+            Iterator<Integer> drawingPile,
             CyclicBarrier preparationBarrier,
             CountDownLatch completionLatch,
-            List<AtomicInteger> stack_tops,
+            List<Pile> playingPiles,
             int index) {
 
         this.player = player;
-        this.drawingStack = drawing_stack;
+        this.drawingPile = drawingPile;
         this.hand = new ArrayList<>(GameRules.HAND_SIZE);
         this.preparationBarrier = preparationBarrier;
-        this.stackTops = stack_tops;
+        this.playingPiles = playingPiles;
         this.index = index;
         this.completionLatch = completionLatch;
         this.moves = new ArrayList<>();
@@ -46,11 +47,11 @@ public class PlayerWorker implements Callable<Void> {
     @Override
     public Void call() throws InterruptedException, BrokenBarrierException {
         ensureHandDrawn();
-        stackTops.get(index).set(drawingStack.next());
+        playingPiles.get(index).initialize(drawingPile.next());
         preparationBarrier.await();
 
         while (hand.size() > 0) {
-            Player.Move move = player.chooseMove(getHandArr(), getStackTopsArr());
+            Player.Move move = player.chooseMove(getHandArr(), getPileTopsArr());
             if (Thread.interrupted()) {
                 return null;
             }
@@ -60,10 +61,10 @@ public class PlayerWorker implements Callable<Void> {
         completionLatch.countDown();
         return null;
     }
-    
+
     private void ensureHandDrawn() {
-        while (hand.size() < GameRules.HAND_SIZE && drawingStack.hasNext()) {
-            hand.add(drawingStack.next());
+        while (hand.size() < GameRules.HAND_SIZE && drawingPile.hasNext()) {
+            hand.add(drawingPile.next());
         }
     }
 
@@ -75,57 +76,39 @@ public class PlayerWorker implements Callable<Void> {
         return handArr;
     }
 
-    private int[] getStackTopsArr() {
-        int[] stackTopsArr = new int[stackTops.size()];
-        for (int i = 0; i < stackTops.size(); ++i) {
-            stackTopsArr[i] = stackTops.get(i).get();
+    private int[] getPileTopsArr() {
+        int[] arr = new int[playingPiles.size()];
+        for (int i = 0; i < playingPiles.size(); ++i) {
+            arr[i] = playingPiles.get(i).getTop();
         }
-        return stackTopsArr;
+        return arr;
     }
 
     private void handleMove(Player.Move move) {
         switch (move) {
-            case Player.Move.PlayCard(int cardIndex, int stackIndex) -> {
-                tryPlayCard(cardIndex, stackIndex);
+            case Player.Move.PlayCard(int cardIndex, int pileIndex) -> {
+                if (!cardExists(cardIndex) || !pileExists(pileIndex)) {
+                    return;
+                }
+                Pile pile = playingPiles.get(pileIndex);
+                int attemptedCard = hand.get(cardIndex);
+                long time = pile.tryPlayCard(attemptedCard);
+                if (time > -1) {
+                    moves.add(new RecordedMove(time, index, pileIndex, attemptedCard));
+                    hand.remove(cardIndex);
+                    ensureHandDrawn();
+                }
             }
-            case Player.Move.Wait() -> {}
-        }
-    }
-
-    // Non-final attributes are reachable from within a lambda as oposed to local variables.
-    private long time = -1;
-    private boolean success = false;
-
-    private void tryPlayCard(int cardIndex, int stackIndex) {
-        if (!cardExists(cardIndex) || !stackExists(stackIndex)) {
-            return;
-        }
-
-        int attemptedCard = hand.get(cardIndex);
-        stackTops.get(stackIndex).getAndUpdate(stackTopCard -> {
-            if (!GameRules.isInSequence(stackTopCard, attemptedCard)) {
-                return stackTopCard;
+            case Player.Move.Wait() -> {
             }
-            time = Clock.nanoTime();
-            success = true;
-            return attemptedCard;
-        });
-
-        if (success) {
-            moves.add(new RecordedMove(time, index, stackIndex, attemptedCard));
-            time = -1;
-            success = false;
-            hand.remove(cardIndex);
-            ensureHandDrawn();
         }
-
     }
 
     private boolean cardExists(int cardIndex) {
         return cardIndex >= 0 && cardIndex < hand.size();
     }
 
-    private boolean stackExists(int stackIndex) {
-        return stackIndex >= 0 && stackIndex < stackTops.size();
+    private boolean pileExists(int pileIndex) {
+        return pileIndex >= 0 && pileIndex < playingPiles.size();
     }
 }
